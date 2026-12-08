@@ -177,7 +177,7 @@ public class LabyrinthCrawlerTest
         var inventory = crawler.Walk();
 
         Assert.That(inventory, Is.Not.Null); // On vérifie qu'un inventaire est bien retourné
-        Assert.That(inventory.HasItem, Is.False);
+        Assert.That(inventory.HasItems, Is.False);
         Assert.That(crawler.X, Is.EqualTo(2));
         Assert.That(crawler.Y, Is.EqualTo(1)); // La position Y a diminué de 1 (marche vers le Nord)
         Assert.That(crawler.FacingTile, Is.TypeOf<Wall>()); // Il fait maintenant face au mur du haut
@@ -203,7 +203,7 @@ public class LabyrinthCrawlerTest
         var inventory = crawler.Walk();
 
         Assert.That(inventory, Is.Not.Null);
-        Assert.That(inventory.HasItem, Is.False);
+        Assert.That(inventory.HasItems, Is.False);
         Assert.That(crawler.X, Is.EqualTo(2)); // La position X a augmenté de 1
         Assert.That(crawler.Y, Is.EqualTo(1));
         Assert.That(crawler.FacingTile, Is.TypeOf<Room>()); // Il fait face à la prochaine case vide en (3, 1)
@@ -253,7 +253,7 @@ public class LabyrinthCrawlerTest
         Assert.That(crawler.Y, Is.EqualTo(1));
         // L'inventaire retourné ne doit pas être null et devrait logiquement contenir la clé ramassée
         Assert.That(inventory, Is.Not.Null);
-        Assert.That(inventory.HasItem, Is.True);
+        Assert.That(inventory.HasItems, Is.True);
         Assert.That(crawler.FacingTile, Is.TypeOf<Room>());
     }
 
@@ -277,7 +277,7 @@ public class LabyrinthCrawlerTest
         using var all = Assert.EnterMultipleScope();
 
         Assert.That(opened, Is.False);
-        Assert.That(inventory.HasItem, Is.True);
+        Assert.That(inventory.HasItems, Is.True);
         Assert.Throws<InvalidOperationException>(() => test.Walk());
     }
 

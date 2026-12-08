@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
+﻿using System.Linq;
 
 namespace Labyrinth.Items
 {
@@ -8,38 +8,72 @@ namespace Labyrinth.Items
     /// <param name="item">Optional initial item in the inventory.</param>
     public abstract class Inventory(ICollectable? item = null)
     {
-        /// <summary>
-        /// True if the room has an item, false otherwise.
-        /// </summary>
-        [MemberNotNullWhen(true, nameof(_item))]
-        public bool HasItem => _item != null;
+        protected List<ICollectable> _items = item is null
+            ? new List<ICollectable>()
+            : new List<ICollectable> { item };
 
         /// <summary>
-        /// Gets the type of the item in the room.
+        /// True if the inventory contains at least one item, false otherwise.
         /// </summary>
-        /// <exception cref="InvalidOperationException">Thrown if the room has no item (check with <see cref="HasItem"/>).</exception>
-        public Type ItemType => _item?.GetType() ?? throw new InvalidOperationException("No item in the room");
+        public bool HasItems => _items.Count > 0;
 
         /// <summary>
-        /// Places an item in the inventory, removing it from another one.
+        /// Gets the types of the items in the inventory.
         /// </summary>
-        /// <param name="from">The inventory from which the item is taken. The item is removed from this inventory.</param>
-        /// <exception cref="InvalidOperationException">Thrown if the room already contains an item (check with <see cref="HasItem"/>).</exception>
-        [MemberNotNull(nameof(_item))]
-        public void MoveItemFrom(Inventory from)
+        public IEnumerable<Type> ItemTypes =>
+            _items.Select(item => item.GetType());
+
+        /// <summary>
+        /// Gets the items in the inventory.
+        /// </summary>
+        public IEnumerable<ICollectable> Items => _items;
+
+        /// <summary>
+        /// Moves the item at the specified index from another inventory into this one.
+        /// </summary>
+        /// <param name="from">The inventory from which the item is taken.</param>
+        /// <param name="nth">The zero-based index of the item to move.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="from"/> is null.</exception>
+        /// <exception cref="InvalidOperationException"><paramref name="from"/> is empty.</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="nth"/> is not a valid item index.</exception>
+        public void MoveItemFrom(Inventory from, int nth = 0)
         {
-            if (HasItem)
+            ArgumentNullException.ThrowIfNull(from);
+
+            if (from._items.Count == 0)
             {
-                throw new InvalidOperationException("Room already has an item.");
+                throw new InvalidOperationException("No item to take from the source inventory.");
             }
-            if (!from.HasItem)
+
+            if (nth < 0 || nth >= from._items.Count)
             {
-                throw new InvalidOperationException("No item to take from the source inventory");
+                throw new ArgumentOutOfRangeException(nameof(nth));
             }
-            _item = from._item;
-            from._item = null;
+
+            if (ReferenceEquals(this, from))
+            {
+                return;
+            }
+
+            _items.Add(from._items[nth]);
+            from._items.RemoveAt(nth);
         }
 
-        protected ICollectable? _item = item;
+        /// <summary>
+        /// Swaps all items between this inventory and another one.
+        /// </summary>
+        /// <param name="other">The inventory to swap items with.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="other"/> is null.</exception>
+        public void SwapItems(Inventory other)
+        {
+            ArgumentNullException.ThrowIfNull(other);
+
+            if (ReferenceEquals(this, other))
+            {
+                return;
+            }
+
+            (_items, other._items) = (other._items, _items);
+        }
     }
 }
