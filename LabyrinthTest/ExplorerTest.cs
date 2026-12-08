@@ -1,3 +1,4 @@
+using Labyrinth.Build;
 using Labyrinth.Crawl;
 using Labyrinth.Items;
 using Labyrinth.Tiles;
@@ -7,6 +8,38 @@ namespace LabyrinthTest.Crawl;
 [TestFixture]
 public class ExplorerTest
 {
+
+    [Test]
+    public void GetOutCollectsAllItemsAndTriesKeysUntilTheDoorOpens()
+    {
+        using var keymaster = new Keymaster();
+
+        var wrongKeyRoom = keymaster.NewKeyRoom();
+        var wrongDoor = keymaster.NewDoor();
+        var matchingKeyRoom = keymaster.NewKeyRoom();
+        var targetDoor = keymaster.NewDoor();
+
+        var loot = new MyInventory();
+        loot.MoveItemFrom(wrongKeyRoom.Pass());
+        loot.MoveItemFrom(matchingKeyRoom.Pass());
+
+        var crawler = new TestCrawler
+        {
+            NextInventory = loot,
+            NextFacingTile = targetDoor
+        };
+        var explorer = new Explorer(crawler, new SequenceRandom(2, 2));
+
+        explorer.GetOut(2);
+
+        using var all = Assert.EnterMultipleScope();
+        Assert.That(loot.HasItems, Is.False);
+        Assert.That(wrongDoor.IsLocked, Is.True);
+        Assert.That(targetDoor.IsOpened, Is.True);
+        Assert.That(crawler.WalkCount, Is.EqualTo(2));
+    }
+
+
     [Test]
     public void GetOutStopsAfterMaximumNumberOfActions()
     {
@@ -87,13 +120,22 @@ public class ExplorerTest
         public Tile FacingTile { get; set; } = new Room();
         public int WalkCount { get; private set; }
 
+        public Inventory NextInventory { get; set; } = new MyInventory();
+        public Tile? NextFacingTile { get; set; }
+
         public Inventory Walk()
         {
             WalkCount++;
             X += Direction.DeltaX;
             Y += Direction.DeltaY;
-            FacingTile = Outside.Singleton;
-            return new MyInventory();
+
+            var inventory = NextInventory;
+            NextInventory = new MyInventory();
+
+            FacingTile = NextFacingTile ?? Outside.Singleton;
+            NextFacingTile = null;
+
+            return inventory;
         }
     }
 

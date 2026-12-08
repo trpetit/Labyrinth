@@ -1,3 +1,4 @@
+using Labyrinth.Items;
 using Labyrinth.Tiles;
 
 namespace Labyrinth.Crawl
@@ -27,6 +28,11 @@ namespace Labyrinth.Crawl
 
             for (var action = 0; action < n && crawler.FacingTile is not Outside; action++)
             {
+                if (crawler.FacingTile is Door door && door.IsLocked)
+                {
+                    TryOpenDoor(door);
+                }
+
                 switch (random.Next(3))
                 {
                     case 0:
@@ -38,7 +44,13 @@ namespace Labyrinth.Crawl
                     default:
                         if (crawler.FacingTile.IsTraversable)
                         {
-                            crawler.Walk();
+                            var roomInventory = crawler.Walk();
+
+                            while (roomInventory.HasItems)
+                            {
+                                inventory.MoveItemFrom(roomInventory);
+                            }
+
                             PositionChanged?.Invoke(this, GetCurrentPosition());
                         }
                         else if (random.Next(2) == 0)
@@ -52,6 +64,38 @@ namespace Labyrinth.Crawl
                         break;
                 }
             }
+        }
+
+        private bool TryOpenDoor(Door door)
+        {
+            var keys = inventory.Items.OfType<Key>().ToList();
+
+            foreach (var key in keys)
+            {
+                var itemIndex = inventory.Items
+                    .ToList()
+                    .FindIndex(item => ReferenceEquals(item, key));
+
+                if (itemIndex < 0)
+                {
+                    continue;
+                }
+
+                var candidateKey = new MyInventory();
+                candidateKey.MoveItemFrom(inventory, itemIndex);
+
+                if (door.Open(candidateKey))
+                {
+                    return true;
+                }
+
+                if (candidateKey.HasItems)
+                {
+                    inventory.MoveItemFrom(candidateKey);
+                }
+            }
+
+            return false;
         }
 
         private void TurnLeft()
@@ -71,5 +115,6 @@ namespace Labyrinth.Crawl
 
         private readonly ICrawler crawler;
         private readonly Random random;
+        private readonly MyInventory inventory = new();
     }
 }
